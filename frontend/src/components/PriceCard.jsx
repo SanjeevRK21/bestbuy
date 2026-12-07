@@ -9,7 +9,7 @@ const SOURCE_BADGE = {
   Snapdeal: 'bg-red-500/10 text-red-400 border-red-500/20',
 }
 
-export default function PriceCard({ item, isBest, wishlist, onAlertClick, index = 0 }) {
+export default function PriceCard({ item, isBest, wishlist, onAlertClick, index = 0, showDetails = false, onDetails }) {
   const badgeClass = SOURCE_BADGE[item.source] || 'bg-slate-500/10 text-slate-400 border-slate-500/20'
   const hasLink = item.link && item.link !== '#'
 
@@ -87,6 +87,16 @@ export default function PriceCard({ item, isBest, wishlist, onAlertClick, index 
           <span className="flex-1 text-center py-2 px-3 bg-[#16213e] text-slate-600 text-sm rounded-xl cursor-not-allowed border border-[#2d2d44]">
             No link
           </span>
+        )}
+        {showDetails && onDetails && (
+          <button
+            onClick={onDetails}
+            title="View details"
+            className="px-3 py-2 rounded-xl border border-[#2d2d44] text-slate-400 text-xs font-medium
+              hover:text-indigo-400 hover:border-indigo-500/40 hover:bg-indigo-500/10 transition-all"
+          >
+            Details
+          </button>
         )}
         <button
           onClick={() => onAlertClick(item)}
