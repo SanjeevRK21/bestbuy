@@ -15,10 +15,7 @@ export default function FilterBar({ results, onFilter }) {
   const [enabledSources, setEnabledSources] = useState(() => new Set(sources))
   const [maxPrice, setMaxPrice] = useState(maxP)
 
-  useEffect(() => {
-    setEnabledSources(new Set(sources))
-    setMaxPrice(maxP)
-  }, [sources.join(), maxP])
+  useEffect(() => { setEnabledSources(new Set(sources)); setMaxPrice(maxP) }, [sources.join(), maxP])
 
   useEffect(() => {
     let filtered = results.filter((r) => enabledSources.has(r.source))
@@ -41,21 +38,17 @@ export default function FilterBar({ results, onFilter }) {
     })
   }
 
-  const reset = () => {
-    setSort('price_asc')
-    setEnabledSources(new Set(sources))
-    setMaxPrice(maxP)
-  }
+  const reset = () => { setSort('price_asc'); setEnabledSources(new Set(sources)); setMaxPrice(maxP) }
 
   return (
-    <div className="bg-white border border-gray-200 rounded-2xl p-4 mb-4 flex flex-wrap gap-4 items-end">
-      {/* Sort */}
+    <div className="bg-[#1a1a2e] border border-[#2d2d44] rounded-2xl p-4 mb-4 flex flex-wrap gap-4 items-end">
       <div>
-        <label className="block text-xs font-semibold text-gray-500 mb-1">Sort by</label>
+        <label className="block text-xs font-semibold text-slate-500 mb-1.5">Sort by</label>
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value)}
-          className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400"
+          className="text-sm bg-[#16213e] border border-[#2d2d44] text-slate-200 rounded-lg px-3 py-1.5
+            focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
         >
           {SORT_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
@@ -63,18 +56,17 @@ export default function FilterBar({ results, onFilter }) {
         </select>
       </div>
 
-      {/* Store filter */}
       <div>
-        <label className="block text-xs font-semibold text-gray-500 mb-1">Stores</label>
+        <label className="block text-xs font-semibold text-slate-500 mb-1.5">Stores</label>
         <div className="flex flex-wrap gap-1.5">
           {sources.map((src) => (
             <button
               key={src}
               onClick={() => toggleSource(src)}
-              className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
+              className={`text-xs px-2.5 py-1 rounded-full border transition-all ${
                 enabledSources.has(src)
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-white text-gray-500 border-gray-300 line-through'
+                  ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/20 text-indigo-300 border-indigo-500/40'
+                  : 'bg-transparent text-slate-600 border-[#2d2d44] line-through'
               }`}
             >
               {src}
@@ -83,26 +75,23 @@ export default function FilterBar({ results, onFilter }) {
         </div>
       </div>
 
-      {/* Max price */}
       {maxP > 0 && (
         <div className="flex-1 min-w-36">
-          <label className="block text-xs font-semibold text-gray-500 mb-1">
-            Max price: <span className="text-blue-600">{maxPrice}</span>
+          <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+            Max price: <span className="text-indigo-400">{maxPrice.toLocaleString()}</span>
           </label>
           <input
-            type="range"
-            min={0}
-            max={maxP}
-            value={maxPrice}
+            type="range" min={0} max={maxP} value={maxPrice}
             onChange={(e) => setMaxPrice(Number(e.target.value))}
-            className="w-full accent-blue-600"
+            className="w-full accent-indigo-500"
           />
         </div>
       )}
 
       <button
         onClick={reset}
-        className="text-xs px-3 py-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors"
+        className="text-xs px-3 py-1.5 rounded-lg border border-[#2d2d44] text-slate-500
+          hover:border-indigo-500/40 hover:text-indigo-400 hover:bg-indigo-500/10 transition-all"
       >
         Reset
       </button>

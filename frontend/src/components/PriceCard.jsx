@@ -1,15 +1,16 @@
+import { motion } from 'framer-motion'
 import WishlistButton from './WishlistButton'
 
-const SOURCE_COLORS = {
-  eBay: 'bg-yellow-50 border-yellow-200',
-  Amazon: 'bg-orange-50 border-orange-200',
-  Walmart: 'bg-blue-50 border-blue-200',
-  Flipkart: 'bg-blue-50 border-blue-300',
-  Snapdeal: 'bg-red-50 border-red-200',
+const SOURCE_BADGE = {
+  eBay: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
+  Amazon: 'bg-orange-500/10 text-orange-400 border-orange-500/20',
+  Walmart: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+  Flipkart: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
+  Snapdeal: 'bg-red-500/10 text-red-400 border-red-500/20',
 }
 
-export default function PriceCard({ item, isBest, wishlist, onAlertClick }) {
-  const cardColor = SOURCE_COLORS[item.source] || 'bg-white border-gray-200'
+export default function PriceCard({ item, isBest, wishlist, onAlertClick, index = 0 }) {
+  const badgeClass = SOURCE_BADGE[item.source] || 'bg-slate-500/10 text-slate-400 border-slate-500/20'
   const hasLink = item.link && item.link !== '#'
 
   const handleToggleWishlist = (item) => {
@@ -17,50 +18,57 @@ export default function PriceCard({ item, isBest, wishlist, onAlertClick }) {
   }
 
   return (
-    <div className={`relative flex flex-col border rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow ${cardColor} ${isBest ? 'ring-2 ring-green-500' : ''}`}>
+    <motion.div
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, delay: index * 0.05, ease: 'easeOut' }}
+      className={`relative flex flex-col bg-[#1a1a2e] border rounded-2xl p-4
+        hover:border-indigo-500/40 hover:shadow-[0_0_24px_rgba(99,102,241,0.15)]
+        transition-all duration-300 group
+        ${isBest ? 'border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.15)]' : 'border-[#2d2d44]'}
+      `}
+    >
       {isBest && (
-        <span className="absolute -top-3 left-4 bg-green-500 text-white text-xs font-bold px-3 py-0.5 rounded-full">
-          Best Price
+        <span className="absolute -top-3 left-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-bold px-3 py-0.5 rounded-full shadow-lg">
+          ✦ Best Price
         </span>
       )}
 
-      {/* Wishlist button top-right */}
       <div className="absolute top-3 right-3">
         <WishlistButton item={item} isInWishlist={wishlist.isInWishlist} onToggle={handleToggleWishlist} />
       </div>
 
       {item.thumbnail && (
-        <div className="flex justify-center mb-3">
+        <div className="flex justify-center mb-3 bg-[#16213e] rounded-xl p-3">
           <img
             src={item.thumbnail}
             alt={item.title}
-            className="h-24 object-contain rounded-lg"
-            onError={(e) => { e.currentTarget.style.display = 'none' }}
+            className="h-20 object-contain"
+            onError={(e) => { e.currentTarget.parentElement.style.display = 'none' }}
           />
         </div>
       )}
 
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
+      <span className={`self-start text-xs font-semibold px-2 py-0.5 rounded-full border mb-2 ${badgeClass}`}>
         {item.source}
-      </p>
-      <p className="text-sm font-medium text-gray-800 line-clamp-2 mb-2 flex-1 pr-6">
+      </span>
+
+      <p className="text-sm font-medium text-slate-200 line-clamp-2 mb-3 flex-1 pr-6 leading-snug">
         {item.title}
       </p>
 
-      <div className="flex items-end justify-between mb-3">
-        <span className="text-2xl font-bold text-gray-900">
+      <div className="flex items-end justify-between mb-1">
+        <span className={`text-2xl font-bold ${isBest ? 'gradient-text' : 'text-slate-100'}`}>
           {item.price_raw || (item.price ? `$${item.price.toFixed(2)}` : 'N/A')}
         </span>
         {item.rating && (
-          <span className="flex items-center gap-1 text-sm text-amber-500 font-medium">
+          <span className="flex items-center gap-0.5 text-sm text-amber-400 font-medium">
             ★ {item.rating}
           </span>
         )}
       </div>
 
-      <p className="text-xs text-gray-400 mb-2">
-        * Price from Google Shopping — verify on site
-      </p>
+      <p className="text-xs text-slate-600 mb-3">* Verify price on site</p>
 
       <div className="flex gap-2">
         {hasLink ? (
@@ -68,23 +76,27 @@ export default function PriceCard({ item, isBest, wishlist, onAlertClick }) {
             href={item.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 text-center py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors"
+            className="flex-1 text-center py-2 px-3 rounded-xl text-sm font-semibold
+              bg-gradient-to-r from-indigo-500 to-violet-500
+              hover:from-indigo-400 hover:to-violet-400
+              text-white transition-all duration-200 shadow-md hover:shadow-glow-indigo"
           >
             View Deal →
           </a>
         ) : (
-          <span className="flex-1 text-center py-2 px-3 bg-gray-100 text-gray-400 text-sm rounded-xl cursor-not-allowed">
-            No link available
+          <span className="flex-1 text-center py-2 px-3 bg-[#16213e] text-slate-600 text-sm rounded-xl cursor-not-allowed border border-[#2d2d44]">
+            No link
           </span>
         )}
         <button
           onClick={() => onAlertClick(item)}
           title="Set price alert"
-          className="p-2 rounded-xl border border-gray-200 text-gray-400 hover:text-blue-600 hover:border-blue-300 transition-colors"
+          className="p-2 rounded-xl border border-[#2d2d44] text-slate-500
+            hover:text-indigo-400 hover:border-indigo-500/40 hover:bg-indigo-500/10 transition-all"
         >
           🔔
         </button>
       </div>
-    </div>
+    </motion.div>
   )
 }

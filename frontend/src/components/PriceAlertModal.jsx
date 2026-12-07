@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { motion } from 'framer-motion'
 import { apiUrl } from '../api'
 
 export default function PriceAlertModal({ query, country, currentLowestPrice, onClose }) {
@@ -10,8 +11,7 @@ export default function PriceAlertModal({ query, country, currentLowestPrice, on
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setLoading(true)
-    setError('')
+    setLoading(true); setError('')
     try {
       const res = await fetch(apiUrl('/api/alerts'), {
         method: 'POST',
@@ -20,69 +20,91 @@ export default function PriceAlertModal({ query, country, currentLowestPrice, on
       })
       if (!res.ok) throw new Error('Failed to create alert')
       setSuccess(true)
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setLoading(false)
-    }
+    } catch (e) { setError(e.message) }
+    finally { setLoading(false) }
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4">
-        <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
-        <h2 className="font-bold text-gray-800 mb-1">🔔 Price Alert</h2>
-        <p className="text-sm text-gray-500 mb-4">
-          Notify when <span className="font-medium text-gray-700">"{query}"</span> drops below your target
+      <motion.div
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.9, y: 20 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+        className="relative bg-[#1a1a2e] border border-[#2d2d44] rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4"
+      >
+        <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
+          <div className="absolute -top-10 -right-10 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl" />
+        </div>
+
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 text-slate-500 hover:text-slate-200 w-7 h-7 rounded-lg hover:bg-[#2d2d44] transition-all flex items-center justify-center text-xl"
+        >×</button>
+
+        <h2 className="font-bold text-slate-100 mb-1 flex items-center gap-2">
+          <span>🔔</span> Price Alert
+        </h2>
+        <p className="text-sm text-slate-500 mb-5">
+          Notify when <span className="font-medium text-slate-300">"{query}"</span> drops below your target
         </p>
 
         {success ? (
           <div className="text-center py-4">
-            <p className="text-4xl mb-2">✅</p>
-            <p className="text-sm font-semibold text-gray-700">Alert saved!</p>
-            <p className="text-xs text-gray-400 mt-1">We'll flag it next time you search for this product.</p>
-            <button onClick={onClose} className="mt-4 px-4 py-2 bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700">Done</button>
+            <motion.p
+              initial={{ scale: 0 }} animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 300 }}
+              className="text-4xl mb-3"
+            >✅</motion.p>
+            <p className="text-sm font-semibold text-slate-200">Alert saved!</p>
+            <p className="text-xs text-slate-500 mt-1">We'll flag it next time you search for this product.</p>
+            <button
+              onClick={onClose}
+              className="mt-4 px-5 py-2 btn-gradient rounded-xl text-sm"
+            >Done</button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-gray-500 block mb-1">Target price</label>
+              <label className="text-xs font-semibold text-slate-500 block mb-1.5">Target price</label>
               <input
-                type="number"
-                step="0.01"
-                min="0"
+                type="number" step="0.01" min="0"
                 value={targetPrice}
                 onChange={(e) => setTargetPrice(e.target.value)}
                 required
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                className="input-dark w-full px-3 py-2 text-sm"
                 placeholder="e.g. 850.00"
               />
               {currentLowestPrice && (
-                <p className="text-xs text-gray-400 mt-1">Current lowest: {currentLowestPrice.toFixed(2)}</p>
+                <p className="text-xs text-slate-600 mt-1">Current lowest: {currentLowestPrice.toFixed(2)}</p>
               )}
             </div>
             <div>
-              <label className="text-xs font-semibold text-gray-500 block mb-1">Email (optional)</label>
+              <label className="text-xs font-semibold text-slate-500 block mb-1.5">Email (optional)</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                className="input-dark w-full px-3 py-2 text-sm"
                 placeholder="you@example.com"
               />
             </div>
-            {error && <p className="text-xs text-red-500">{error}</p>}
+            {error && <p className="text-xs text-red-400">{error}</p>}
             <button
               type="submit"
               disabled={loading || !targetPrice}
-              className="w-full py-2 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              className="w-full py-2.5 btn-gradient rounded-xl text-sm shadow-glow-indigo"
             >
               {loading ? 'Saving…' : 'Set Alert'}
             </button>
           </form>
         )}
-      </div>
+      </motion.div>
     </div>
   )
 }
