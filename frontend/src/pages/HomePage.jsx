@@ -39,14 +39,14 @@ export default function HomePage() {
         transition={{ duration: 0.5 }}
         className="text-center mb-12"
       >
-        <motion.div
+        <motion.img
+          src="/shopnex-favicon.png"
+          alt="ShopNex"
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.1, type: 'spring', stiffness: 200 }}
-          className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-br from-indigo-500 to-violet-600 text-4xl mb-6 shadow-glow-indigo"
-        >
-          🛒
-        </motion.div>
+          className="w-20 h-20 mb-6 mx-auto drop-shadow-[0_0_20px_rgba(139,92,246,0.7)]"
+        />
 
         <h1 className="text-4xl sm:text-5xl font-extrabold text-slate-100 mb-4 leading-tight">
           Find the <span className="gradient-text">best price</span>

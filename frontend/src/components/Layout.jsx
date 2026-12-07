@@ -38,15 +38,7 @@ export default function Layout({ children }) {
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 flex-shrink-0">
-            <motion.img
-              src="/shopnex-icon.png"
-              alt="ShopNex"
-              className="h-10 w-auto drop-shadow-[0_0_12px_rgba(139,92,246,0.8)]"
-              animate={{ y: [0, -5, 0], rotateY: [0, 15, 0, -15, 0] }}
-              transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-              whileHover={{ scale: 1.15, rotateY: 25, transition: { duration: 0.3 } }}
-            />
-            <img src="/shopnex-logo.png" alt="ShopNex" className="h-8 w-auto hidden sm:block" />
+            <img src="/shopnex-logo.png" alt="ShopNex" className="h-9 w-auto" />
           </Link>
 
           {/* Nav links */}
@@ -120,16 +112,7 @@ export default function Layout({ children }) {
       {/* Footer */}
       <footer className="border-t border-[#2d2d44] py-6 mt-8">
         <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
-          <div className="flex items-center gap-2">
-            <motion.img
-              src="/shopnex-icon.png"
-              alt="ShopNex"
-              className="h-6 w-auto drop-shadow-[0_0_8px_rgba(139,92,246,0.7)]"
-              animate={{ y: [0, -3, 0] }}
-              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-            />
-            <img src="/shopnex-logo.png" alt="ShopNex" className="h-5 w-auto" />
-          </div>
+          <img src="/shopnex-logo.png" alt="ShopNex" className="h-6 w-auto" />
           <span>Compare prices · Reddit reviews · AI verdict</span>
         </div>
       </footer>
