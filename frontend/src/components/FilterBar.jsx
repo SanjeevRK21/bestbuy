@@ -29,7 +29,7 @@ export default function FilterBar({ results, onFilter }) {
       return 0
     })
     onFilter(filtered)
-  }, [sort, enabledSources, maxPrice, results])
+  }, [sort, disabledSources, maxPrice, results])
 
   const toggleSource = (src) => {
     setDisabledSources((prev) => {
