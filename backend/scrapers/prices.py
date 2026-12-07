@@ -2,7 +2,10 @@ import httpx
 import asyncio
 import os
 import re
+import logging
 from bs4 import BeautifulSoup
+
+logger = logging.getLogger(__name__)
 
 def _parse_price(text: str) -> float | None:
     text = text.replace(",", "").strip()
@@ -61,6 +64,39 @@ async def _ebay_api(query: str) -> list[dict]:
             return []
 
 
+# ── Serper.dev Google Shopping (2500 free searches, no monthly limit) ────────
+
+async def _serper_shopping(query: str, key: str, country: str = "us") -> list[dict]:
+    url = "https://google.serper.dev/shopping"
+    headers = {"X-API-KEY": key, "Content-Type": "application/json"}
+    payload = {"q": query, "gl": country, "num": 20}
+    async with httpx.AsyncClient(timeout=15) as client:
+        try:
+            r = await client.post(url, json=payload, headers=headers)
+            data = r.json()
+            if r.status_code != 200:
+                logger.error(f"Serper error {r.status_code}: {data}")
+                return []
+            results = []
+            for item in data.get("shopping", [])[:12]:
+                price_raw = item.get("price", "")
+                price = _parse_price(price_raw) if price_raw else None
+                results.append({
+                    "source": item.get("source", "Unknown"),
+                    "title": item.get("title", query),
+                    "price": price,
+                    "price_raw": price_raw,
+                    "link": item.get("link", ""),
+                    "thumbnail": item.get("imageUrl", ""),
+                    "rating": item.get("rating"),
+                    "reviews": item.get("ratingCount"),
+                })
+            return results
+        except Exception as e:
+            logger.error(f"Serper error: {e}")
+            return []
+
+
 # ── SerpAPI Google Shopping ──────────────────────────────────────────────────
 
 async def _serpapi_shopping(query: str, key: str, country: str = "us") -> list[dict]:
@@ -76,8 +112,13 @@ async def _serpapi_shopping(query: str, key: str, country: str = "us") -> list[d
     async with httpx.AsyncClient(timeout=15) as client:
         try:
             r = await client.get(url, params=params)
-            r.raise_for_status()
             data = r.json()
+            if r.status_code != 200:
+                logger.error(f"SerpAPI error {r.status_code}: {data.get('error', data)}")
+                return []
+            if "error" in data:
+                logger.error(f"SerpAPI error: {data['error']}")
+                return []
             results = []
             for item in data.get("shopping_results", [])[:12]:
                 price_raw = item.get("price", "")
@@ -148,51 +189,69 @@ async def _google_shopping_scrape(query: str) -> list[dict]:
             return []
 
 
-# ── Relevance filter ─────────────────────────────────────────────────────────
+# ── Best Buy API (free, US only) ─────────────────────────────────────────────
 
-# Common words to ignore when matching (accessories, cases, etc.)
-_NOISE_WORDS = {
-    "case", "cover", "screen", "protector", "charger", "cable", "adapter",
-    "holder", "stand", "mount", "skin", "bumper", "wallet", "pouch", "bag",
-    "strap", "replacement", "compatible", "for", "accessory", "accessories",
-    "tempered", "glass", "film", "wrap", "sleeve",
-}
-
-def _is_relevant(title: str, query: str) -> bool:
-    title_lower = title.lower()
-    query_words = [w for w in re.split(r"\s+", query.lower()) if len(w) > 1]
-
-    # Filter out noise/accessory items unless the query itself asks for them
-    query_has_noise = any(w in _NOISE_WORDS for w in query_words)
-    if not query_has_noise:
-        title_words = set(re.split(r"\W+", title_lower))
-        if title_words & _NOISE_WORDS and not any(w in title_lower for w in query_words):
-            return False
-
-    # Require at least half the query words to appear in the title
-    matches = sum(1 for w in query_words if w in title_lower)
-    threshold = max(1, len(query_words) // 2)
-    return matches >= threshold
+async def _bestbuy_api(query: str) -> list[dict]:
+    key = os.getenv("BESTBUY_API_KEY", "").strip()
+    if not key:
+        return []
+    url = "https://api.bestbuy.com/v1/products"
+    params = {
+        "apiKey": key,
+        "q": query,
+        "pageSize": 10,
+        "format": "json",
+        "show": "sku,name,salePrice,regularPrice,image,url,customerReviewAverage,customerReviewCount,inStoreAvailability,onlineAvailability",
+    }
+    async with httpx.AsyncClient(timeout=15) as client:
+        try:
+            r = await client.get(url, params=params)
+            data = r.json()
+            if r.status_code != 200:
+                logger.error(f"Best Buy API error {r.status_code}: {data}")
+                return []
+            results = []
+            for item in data.get("products", []):
+                price = item.get("salePrice") or item.get("regularPrice")
+                if not price:
+                    continue
+                results.append({
+                    "source": "Best Buy",
+                    "title": item.get("name", query),
+                    "price": float(price),
+                    "price_raw": f"${float(price):.2f}",
+                    "link": item.get("url", ""),
+                    "thumbnail": item.get("image", ""),
+                    "rating": item.get("customerReviewAverage"),
+                    "reviews": item.get("customerReviewCount"),
+                })
+            return results
+        except Exception as e:
+            logger.error(f"Best Buy API error: {e}")
+            return []
 
 
 # ── Main entry point ─────────────────────────────────────────────────────────
 
 async def get_all_prices(query: str, country: str = "us") -> list[dict]:
+    serper_key = os.getenv("SERPER_API_KEY", "").strip()
     serpapi_key = os.getenv("SERPAPI_KEY", "").strip()
 
-    if serpapi_key:
+    if serper_key:
+        google_task = _serper_shopping(query, serper_key, country)
+    elif serpapi_key:
         google_task = _serpapi_shopping(query, serpapi_key, country)
     else:
         google_task = _google_shopping_scrape(query)
 
     ebay_task = _ebay_api(query)
+    bestbuy_task = _bestbuy_api(query)
 
-    google_results, ebay_results = await asyncio.gather(google_task, ebay_task)
+    google_results, ebay_results, bestbuy_results = await asyncio.gather(
+        google_task, ebay_task, bestbuy_task
+    )
 
-    all_results = google_results + ebay_results
-
-    # Keep only results that are actually about the searched product
-    all_results = [r for r in all_results if _is_relevant(r.get("title", ""), query)]
+    all_results = google_results + ebay_results + bestbuy_results
 
     all_results.sort(key=lambda x: (x["price"] is None, x["price"] or 0))
     return all_results

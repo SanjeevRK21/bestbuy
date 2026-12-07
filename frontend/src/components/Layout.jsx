@@ -38,10 +38,7 @@ export default function Layout({ children }) {
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 flex-shrink-0">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-base shadow-glow-indigo">
-              🛒
-            </div>
-            <span className="text-lg font-bold gradient-text hidden sm:block">Best Shopping</span>
+            <img src="/shopnex-logo.png" alt="ShopNex" className="h-9 w-auto" />
           </Link>
 
           {/* Nav links */}
@@ -115,7 +112,7 @@ export default function Layout({ children }) {
       {/* Footer */}
       <footer className="border-t border-[#2d2d44] py-6 mt-8">
         <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
-          <span className="gradient-text font-semibold">🛒 Best Shopping</span>
+          <img src="/shopnex-logo.png" alt="ShopNex" className="h-6 w-auto" />
           <span>Compare prices · Reddit reviews · AI verdict</span>
         </div>
       </footer>

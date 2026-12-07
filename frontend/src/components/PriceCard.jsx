@@ -7,6 +7,7 @@ const SOURCE_BADGE = {
   Walmart: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
   Flipkart: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
   Snapdeal: 'bg-red-500/10 text-red-400 border-red-500/20',
+  'Best Buy': 'bg-blue-400/10 text-blue-300 border-blue-400/20',
 }
 
 export default function PriceCard({ item, isBest, wishlist, onAlertClick, index = 0, showDetails = false, onDetails }) {
