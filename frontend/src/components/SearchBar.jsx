@@ -13,12 +13,15 @@ const COUNTRIES = [
   { code: 'sg', label: '🇸🇬 Singapore' },
 ]
 
-const CURRENCIES = ['USD', 'INR', 'GBP', 'EUR', 'AUD', 'CAD', 'AED', 'SGD']
+const COUNTRY_CURRENCY = {
+  us: 'USD', in: 'INR', gb: 'GBP', au: 'AUD',
+  ca: 'CAD', de: 'EUR', ae: 'AED', sg: 'SGD',
+}
 
 export default function SearchBar({ onSearch, loading, initialQuery = '', initialCountry = 'in' }) {
   const [query, setQuery] = useState(initialQuery)
   const [country, setCountry] = useState(initialCountry)
-  const [currency, setCurrency] = useState('USD')
+  const currency = COUNTRY_CURRENCY[country] || 'USD'
   const [suggestions, setSuggestions] = useState([])
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
@@ -147,19 +150,9 @@ export default function SearchBar({ onSearch, loading, initialQuery = '', initia
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs text-slate-600 font-medium">Currency:</span>
-          <select
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
-            className="text-xs bg-[#16213e] border border-[#2d2d44] text-slate-300 rounded-full px-2.5 py-1
-              focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
-          >
-            {CURRENCIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </div>
+        <span className="text-xs text-slate-600 font-medium ml-1">
+          Currency: <span className="text-indigo-400 font-semibold">{currency}</span>
+        </span>
       </div>
     </div>
   )

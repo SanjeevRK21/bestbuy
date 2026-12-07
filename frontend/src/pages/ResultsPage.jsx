@@ -13,9 +13,10 @@ export default function ResultsPage() {
   const navigate = useNavigate()
   const wishlist = useWishlist()
 
+  const COUNTRY_CURRENCY = { us:'USD', in:'INR', gb:'GBP', au:'AUD', ca:'CAD', de:'EUR', ae:'AED', sg:'SGD' }
   const q = searchParams.get('q') || ''
   const country = searchParams.get('country') || 'in'
-  const currency = searchParams.get('currency') || 'USD'
+  const currency = COUNTRY_CURRENCY[country] || 'USD'
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -135,7 +136,9 @@ export default function ResultsPage() {
       {!loading && filteredPrices !== null && (
         filteredPrices.length === 0 ? (
           <div className="p-10 rounded-2xl bg-[#1a1a2e] border border-[#2d2d44] text-center text-slate-500">
-            No prices match your filters. Try adjusting them.
+            {allPrices?.length === 0
+              ? <>No prices found for <span className="text-slate-300">"{q}"</span>. Try a more specific product name or switch location.</>
+              : 'No prices match your filters. Try resetting them.'}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

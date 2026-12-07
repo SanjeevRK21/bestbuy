@@ -12,13 +12,14 @@ export default function FilterBar({ results, onFilter }) {
   const maxP = useMemo(() => Math.ceil(Math.max(...results.map((r) => r.price || 0))), [results])
 
   const [sort, setSort] = useState('price_asc')
-  const [enabledSources, setEnabledSources] = useState(() => new Set(sources))
+  const [disabledSources, setDisabledSources] = useState(() => new Set())
   const [maxPrice, setMaxPrice] = useState(maxP)
 
-  useEffect(() => { setEnabledSources(new Set(sources)); setMaxPrice(maxP) }, [sources.join(), maxP])
+  useEffect(() => { setMaxPrice(maxP) }, [maxP])
 
   useEffect(() => {
-    let filtered = results.filter((r) => enabledSources.has(r.source))
+    // Only filter out sources the user explicitly disabled
+    let filtered = results.filter((r) => !disabledSources.has(r.source))
     filtered = filtered.filter((r) => !r.price || r.price <= maxPrice)
     filtered = [...filtered].sort((a, b) => {
       if (sort === 'price_asc') return (a.price || Infinity) - (b.price || Infinity)
@@ -31,14 +32,14 @@ export default function FilterBar({ results, onFilter }) {
   }, [sort, enabledSources, maxPrice, results])
 
   const toggleSource = (src) => {
-    setEnabledSources((prev) => {
+    setDisabledSources((prev) => {
       const next = new Set(prev)
       next.has(src) ? next.delete(src) : next.add(src)
       return next
     })
   }
 
-  const reset = () => { setSort('price_asc'); setEnabledSources(new Set(sources)); setMaxPrice(maxP) }
+  const reset = () => { setSort('price_asc'); setDisabledSources(new Set()); setMaxPrice(maxP) }
 
   return (
     <div className="bg-[#1a1a2e] border border-[#2d2d44] rounded-2xl p-4 mb-4 flex flex-wrap gap-4 items-end">
@@ -64,7 +65,7 @@ export default function FilterBar({ results, onFilter }) {
               key={src}
               onClick={() => toggleSource(src)}
               className={`text-xs px-2.5 py-1 rounded-full border transition-all ${
-                enabledSources.has(src)
+                !disabledSources.has(src)
                   ? 'bg-gradient-to-r from-indigo-500/20 to-violet-500/20 text-indigo-300 border-indigo-500/40'
                   : 'bg-transparent text-slate-600 border-[#2d2d44] line-through'
               }`}
