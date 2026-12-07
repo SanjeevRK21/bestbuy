@@ -49,8 +49,7 @@ def _make_post(title, link, snippet):
 
 
 def _search_via_serper(query: str, key: str) -> list[dict]:
-    # Use exact phrase matching with quotes
-    search_q = f'site:reddit.com "{query}"'
+    search_q = f'site:reddit.com {query}'
     url = "https://google.serper.dev/search"
     headers = {"X-API-KEY": key, "Content-Type": "application/json"}
     with httpx.Client(timeout=15) as client:
@@ -68,7 +67,7 @@ def _search_via_serper(query: str, key: str) -> list[dict]:
 
 
 def _search_via_serpapi(query: str, key: str) -> list[dict]:
-    search_q = f'site:reddit.com "{query}"'
+    search_q = f'site:reddit.com {query}'
     url = "https://serpapi.com/search"
     params = {"engine": "google", "q": search_q, "api_key": key, "num": 15}
     with httpx.Client(timeout=15) as client:
@@ -85,8 +84,7 @@ def _search_via_serpapi(query: str, key: str) -> list[dict]:
 
 
 def _search_via_google_scrape(query: str) -> list[dict]:
-    # Exact phrase match with quotes
-    search_q = f'site:reddit.com "{query}"'
+    search_q = f'site:reddit.com {query}'
     url = "https://www.google.com/search"
     params = {"q": search_q, "hl": "en", "gl": "us", "num": 15}
     with httpx.Client(timeout=15, follow_redirects=True) as client:

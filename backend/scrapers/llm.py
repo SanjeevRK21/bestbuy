@@ -1,6 +1,7 @@
 import os
 import json
 import logging
+from datetime import date
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +60,11 @@ def get_verdict(query: str, reddit_posts: list[dict]) -> dict:
         else:
             reddit_context = "No Reddit discussions available — use your own product knowledge."
 
-        prompt = f"""You are an expert shopping advisor. Analyze "{query}" and return a JSON response.
+        today = date.today().strftime("%B %d, %Y")
+        prompt = f"""You are an expert shopping advisor. Today's date is {today}.
+Your training data may be outdated — if Reddit discussions are provided, treat them as the most current source of truth about this product. Do not say a product is "not yet released" if Reddit discussions about it exist.
+
+Analyze "{query}" and return a JSON response.
 
 {reddit_context}
 
