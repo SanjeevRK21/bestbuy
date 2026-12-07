@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { apiUrl } from '../api'
 
 export default function PriceAlertModal({ query, country, currentLowestPrice, onClose }) {
   const [targetPrice, setTargetPrice] = useState(currentLowestPrice ? (currentLowestPrice * 0.9).toFixed(2) : '')
@@ -12,7 +13,7 @@ export default function PriceAlertModal({ query, country, currentLowestPrice, on
     setLoading(true)
     setError('')
     try {
-      const res = await fetch('/api/alerts', {
+      const res = await fetch(apiUrl('/api/alerts'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query, country, target_price: parseFloat(targetPrice), email }),

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import { apiUrl } from '../api'
 
 const COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4']
 
@@ -10,7 +11,7 @@ export default function PriceHistory({ query, country }) {
   useEffect(() => {
     if (!query) return
     setLoading(true)
-    fetch(`/api/history?q=${encodeURIComponent(query)}&country=${country}`)
+    fetch(apiUrl(`/api/history?q=${encodeURIComponent(query)}&country=${country}`))
       .then((r) => r.json())
       .then((d) => setData(d.history || {}))
       .catch(() => setData({}))

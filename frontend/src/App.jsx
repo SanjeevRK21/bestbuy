@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { apiUrl } from './api'
 import SearchBar from './components/SearchBar'
 import PriceCard from './components/PriceCard'
 import FilterBar from './components/FilterBar'
@@ -46,7 +47,7 @@ export default function App() {
 
     try {
       const res = await fetch(
-        `/api/search?q=${encodeURIComponent(q)}&country=${c}&currency=${currency}`
+        apiUrl(`/api/search?q=${encodeURIComponent(q)}&country=${c}&currency=${currency}`)
       )
       if (!res.ok) {
         const err = await res.json()

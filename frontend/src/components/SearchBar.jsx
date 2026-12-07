@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { apiUrl } from '../api'
 
 const COUNTRIES = [
   { code: 'us', label: '🇺🇸 USA' },
@@ -32,7 +33,7 @@ export default function SearchBar({ onSearch, loading, initialQuery = '', initia
     }
     debounceRef.current = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/suggestions?q=${encodeURIComponent(query)}`)
+        const res = await fetch(apiUrl(`/api/suggestions?q=${encodeURIComponent(query)}`))
         const data = await res.json()
         setSuggestions(data.suggestions || [])
         setShowSuggestions(true)
