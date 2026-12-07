@@ -55,7 +55,7 @@ export default function ProductPage() {
         })
       })
       .then((r) => r.json())
-      .then((d) => setVerdict(d.verdict || null))
+      .then((d) => setVerdict(d.verdict && Object.keys(d.verdict).length > 0 ? d.verdict : null))
       .catch(() => {})
       .finally(() => setRedditLoading(false))
   }, [q])

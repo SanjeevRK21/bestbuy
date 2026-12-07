@@ -118,7 +118,7 @@ async def full_search(q: str = Query(..., min_length=1), country: str = Query("u
             ))
 
     # LLM verdict if Groq key is set
-    verdict = ""
+    verdict = {}
     if os.getenv("GROQ_API_KEY"):
         loop = asyncio.get_event_loop()
         verdict = await loop.run_in_executor(None, get_verdict, q.strip(), reddit.get("posts", []))
