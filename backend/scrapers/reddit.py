@@ -114,16 +114,62 @@ def _search_via_google_scrape(query: str) -> list[dict]:
     return posts
 
 
+def _search_via_reddit_json(query: str, limit: int = 15) -> list[dict]:
+    """Hit Reddit's own free search JSON API — no keys needed, always fresh."""
+    url = "https://www.reddit.com/search.json"
+    params = {"q": query, "sort": "relevance", "t": "year", "limit": limit, "type": "link"}
+    headers = {"User-Agent": "ShopNex/1.0 shopping-research-bot"}
+    with httpx.Client(timeout=15) as client:
+        r = client.get(url, params=params, headers=headers)
+        if r.status_code != 200:
+            return []
+        data = r.json()
+    posts = []
+    for child in data.get("data", {}).get("children", []):
+        d = child.get("data", {})
+        title = d.get("title", "")
+        if not title:
+            continue
+        permalink = d.get("permalink", "")
+        link = f"https://www.reddit.com{permalink}" if permalink else d.get("url", "")
+        snippet = d.get("selftext", "")[:300]
+        post = _make_post(title, link, snippet)
+        post["score"] = d.get("score", 0)
+        post["num_comments"] = d.get("num_comments", 0)
+        post["subreddit"] = d.get("subreddit", "reddit")
+        posts.append(post)
+    return posts
+
+
+def _broaden_query(query: str) -> str:
+    """Return a slightly broader query to cast a wider Reddit net."""
+    words = query.strip().split()
+    # Add "review" if not already present
+    if "review" not in query.lower() and len(words) <= 4:
+        return query + " review"
+    return " ".join(words[:3])  # trim overly long queries
+
+
 def search_reddit(query: str, limit: int = 15) -> dict:
     serper_key = os.getenv("SERPER_API_KEY", "").strip()
     serpapi_key = os.getenv("SERPAPI_KEY", "").strip()
     try:
+        # Primary: Google-indexed Reddit via Serper/SerpAPI
+        posts = []
         if serper_key:
             posts = _search_via_serper(query, serper_key)
         elif serpapi_key:
             posts = _search_via_serpapi(query, serpapi_key)
         else:
             posts = _search_via_google_scrape(query)
+
+        # Fallback 1: Reddit's own JSON API (always fresh, no quota)
+        if len(posts) < 3:
+            posts = _search_via_reddit_json(query, limit)
+
+        # Fallback 2: broaden the query if still empty
+        if len(posts) < 3:
+            posts = _search_via_reddit_json(_broaden_query(query), limit)
 
         posts = posts[:limit]
         sentiments = [p["sentiment"] for p in posts]
