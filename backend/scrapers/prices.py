@@ -252,6 +252,30 @@ async def get_all_prices(query: str, country: str = "us") -> list[dict]:
     )
 
     all_results = google_results + ebay_results + bestbuy_results
-
+    all_results = _filter_relevant(query, all_results)
     all_results.sort(key=lambda x: (x["price"] is None, x["price"] or 0))
     return all_results
+
+
+def _filter_relevant(query: str, results: list[dict]) -> list[dict]:
+    """
+    Drop results whose title shares no significant keyword with the query.
+    Keeps results when the query is very short (1 word) to avoid over-filtering.
+    """
+    # Words to ignore when checking relevance
+    stopwords = {"the", "a", "an", "for", "with", "and", "or", "in", "of", "to", "best", "cheap", "good"}
+    keywords = [w for w in re.sub(r"[^a-z0-9 ]", "", query.lower()).split() if w not in stopwords]
+
+    # If query is too short/generic, don't filter
+    if len(keywords) <= 1:
+        return results
+
+    filtered = []
+    for item in results:
+        title = (item.get("title") or "").lower()
+        # Keep if any keyword appears in the title
+        if any(kw in title for kw in keywords):
+            filtered.append(item)
+
+    # Fall back to unfiltered if we removed everything (better than empty page)
+    return filtered if filtered else results

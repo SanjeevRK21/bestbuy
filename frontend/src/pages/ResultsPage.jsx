@@ -106,20 +106,6 @@ export default function ResultsPage() {
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           <ShareButton query={q} country={country} />
-          <button
-            onClick={runCompare}
-            disabled={compareState === 'loading'}
-            className="text-xs px-3 py-1.5 rounded-lg font-semibold text-purple-300 disabled:opacity-50 transition-all"
-            style={{ border: '1px solid rgba(168,85,247,0.3)', background: 'rgba(168,85,247,0.08)' }}
-          >
-            {compareState === 'loading' ? '⟳ Comparing…' : '🔮 AI Compare'}
-          </button>
-          <button
-            onClick={() => navigate('/')}
-            className="text-xs px-3 py-1.5 rounded-lg border border-[#2d2d44] text-slate-500 hover:border-indigo-500/40 hover:text-indigo-400 hover:bg-indigo-500/10 transition-all"
-          >
-            ← New search
-          </button>
         </div>
       </div>
 
