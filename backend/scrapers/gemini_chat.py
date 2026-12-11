@@ -11,22 +11,16 @@ async def chat_about_product(
     messages: list[dict],
     product_context: dict,
 ) -> str:
-    """
-    Multi-turn conversational assistant for a specific product.
-    messages: [{role: "user"|"assistant", content: str}]
-    product_context: {title, price_raw, source, verdict}
-    """
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
+    from scrapers.gemini_client import get_client, create_chat_with_fallback
+    from google.genai import types
+
+    client = get_client()
+    if not client:
         return "Gemini API key not configured."
     if not messages:
         return "No message provided."
 
     try:
-        import google.generativeai as genai
-
-        genai.configure(api_key=api_key)
-
         verdict = product_context.get("verdict") or {}
         verdict_line = ""
         if verdict.get("rating"):
@@ -41,22 +35,24 @@ Help the user make a smart purchase decision. Be concise (under 120 words).
 If asked about alternatives or specs, answer from your knowledge.
 Never make up prices — say "check retailer" if unsure."""
 
-        model = genai.GenerativeModel(model_name="gemini-2.0-flash", system_instruction=system)
+        config = types.GenerateContentConfig(system_instruction=system)
 
-        # Build history (all messages except the last one)
-        history = []
-        for msg in messages[:-1]:
-            history.append({
-                "role": "user" if msg["role"] == "user" else "model",
-                "parts": [msg["content"]],
-            })
+        history = [
+            types.Content(
+                role="user" if msg["role"] == "user" else "model",
+                parts=[types.Part(text=msg["content"])],
+            )
+            for msg in messages[:-1]
+        ]
 
         loop = asyncio.get_event_loop()
-        chat = model.start_chat(history=history)
-        last_content = messages[-1]["content"]
+        chat, _ = await loop.run_in_executor(
+            None, lambda: create_chat_with_fallback(client, config=config, history=history)
+        )
 
+        last_content = messages[-1]["content"]
         response = await loop.run_in_executor(None, lambda: chat.send_message(last_content))
-        return response.text.strip()
+        return (response.text or "").strip()
 
     except Exception as e:
         logger.error(f"Gemini chat error: {e}")

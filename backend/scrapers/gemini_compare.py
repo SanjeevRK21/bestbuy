@@ -7,44 +7,36 @@ logger = logging.getLogger(__name__)
 
 
 async def compare_products(query: str, country: str = "us") -> dict:
-    """
-    Comparison planner: breaks a vague query into specific options,
-    fetches prices for each in parallel, then synthesizes a ranked comparison.
-    """
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
+    from scrapers.gemini_client import get_client, generate_with_fallback
+    from google.genai import types
+
+    client = get_client()
+    if not client:
         return {}
 
     try:
-        import google.generativeai as genai
-
-        genai.configure(api_key=api_key)
         from scrapers.prices import get_all_prices
 
-        model = genai.GenerativeModel("gemini-2.0-flash")
         loop = asyncio.get_event_loop()
+        json_config = types.GenerateContentConfig(response_mime_type="application/json")
 
-        # Step 1 — plan the comparison
+        # Step 1 — plan sub-queries
         plan_prompt = f"""The user searched for: "{query}" (country: {country.upper()})
 Break this into 3-4 specific, comparable product options.
-Return ONLY valid JSON (no markdown):
+Return ONLY valid JSON:
 {{
   "category": "product category name",
   "sub_queries": ["specific product 1", "specific product 2", "specific product 3"],
   "comparison_criteria": ["criterion 1", "criterion 2", "criterion 3"]
 }}"""
 
-        plan_response = await loop.run_in_executor(None, lambda: model.generate_content(plan_prompt))
-        plan_text = plan_response.text.strip()
-        if "```" in plan_text:
-            plan_text = plan_text.split("```")[1]
-            if plan_text.startswith("json"):
-                plan_text = plan_text[4:]
-
-        plan = json.loads(plan_text.strip())
+        plan_response = await loop.run_in_executor(
+            None, lambda: generate_with_fallback(client, plan_prompt, config=json_config)
+        )
+        plan = json.loads(plan_response.text)
         sub_queries = plan.get("sub_queries", [query])[:4]
 
-        # Step 2 — fetch prices for all sub-queries in parallel
+        # Step 2 — fetch prices in parallel
         price_results = await asyncio.gather(*[get_all_prices(sq, country) for sq in sub_queries])
 
         options_data = []
@@ -58,8 +50,7 @@ Return ONLY valid JSON (no markdown):
                     "source": best.get("source", ""),
                     "num_results": len(prices),
                     "sample_prices": [
-                        {"source": p["source"], "price_raw": p["price_raw"]}
-                        for p in prices[:4]
+                        {"source": p["source"], "price_raw": p["price_raw"]} for p in prices[:4]
                     ],
                 })
             else:
@@ -74,7 +65,7 @@ Price data:
 
 Criteria: {criteria}
 
-Return ONLY valid JSON (no markdown):
+Return ONLY valid JSON:
 {{
   "category": "{plan.get('category', 'products')}",
   "summary": "one sentence on how to choose between these",
@@ -92,15 +83,12 @@ Return ONLY valid JSON (no markdown):
   ]
 }}"""
 
-        synthesis_response = await loop.run_in_executor(None, lambda: model.generate_content(synthesis_prompt))
-        synthesis_text = synthesis_response.text.strip()
-        if "```" in synthesis_text:
-            synthesis_text = synthesis_text.split("```")[1]
-            if synthesis_text.startswith("json"):
-                synthesis_text = synthesis_text[4:]
+        synthesis_response = await loop.run_in_executor(
+            None, lambda: generate_with_fallback(client, synthesis_prompt, config=json_config)
+        )
 
-        result = json.loads(synthesis_text.strip())
-        result["powered_by"] = "gemini-2.0-flash"
+        result = json.loads(synthesis_response.text)
+        result["powered_by"] = "gemini (auto-selected)"
         return result
 
     except Exception as e:
