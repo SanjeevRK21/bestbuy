@@ -13,6 +13,10 @@ from scrapers.reddit import search_reddit
 from scrapers.llm import get_verdict
 from scrapers.currency import get_exchange_rates, convert_price, country_to_currency, CURRENCY_SYMBOLS
 from scrapers.email_alert import send_price_alert
+from scrapers.gemini_agent import run_research_agent
+from scrapers.gemini_chat import chat_about_product
+from scrapers.gemini_compare import compare_products
+from scrapers.gemini_alert import get_alert_reasoning
 from database import init_db, save_price_results, get_price_history, create_alert, list_alerts, delete_alert, check_alerts
 
 init_db()
@@ -110,12 +114,7 @@ async def full_search(q: str = Query(..., min_length=1), country: str = Query("u
     for alert in triggered:
         if alert.get("email"):
             best = prices[0] if prices else {}
-            asyncio.create_task(asyncio.get_event_loop().run_in_executor(
-                None, send_price_alert,
-                alert["email"], q.strip(),
-                alert["target_price"], best.get("price", 0),
-                best.get("source", ""), best.get("link", "")
-            ))
+            asyncio.create_task(_send_alert_email(alert, q.strip(), country.lower(), best, prices))
 
     # LLM verdict if Groq key is set
     verdict = {}
@@ -130,6 +129,24 @@ async def full_search(q: str = Query(..., min_length=1), country: str = Query("u
         "verdict": verdict,
         "triggered_alerts": triggered,
     }
+
+
+async def _send_alert_email(alert: dict, query: str, country: str, best: dict, prices: list[dict]):
+    history = get_price_history(query, country)
+    reasoning = ""
+    if os.getenv("GEMINI_API_KEY"):
+        reasoning = await get_alert_reasoning(
+            query, country,
+            alert["target_price"], best.get("price", 0),
+            best.get("source", ""), history,
+        )
+    loop = asyncio.get_event_loop()
+    await loop.run_in_executor(
+        None, send_price_alert,
+        alert["email"], query,
+        alert["target_price"], best.get("price", 0),
+        best.get("source", ""), best.get("link", ""), reasoning,
+    )
 
 
 async def _persist(query: str, country: str, results: list[dict]):
@@ -231,6 +248,51 @@ async def debug_groq():
 
 
 # ── Search Suggestions ────────────────────────────────────────────────────────
+
+# ── Gemini Agentic Layer ──────────────────────────────────────────────────────
+
+@app.post("/api/gemini/research")
+async def gemini_research(q: str = Query(..., min_length=1), country: str = Query("us")):
+    if not q.strip():
+        raise HTTPException(status_code=400, detail="Query cannot be empty")
+    if not os.getenv("GEMINI_API_KEY"):
+        raise HTTPException(status_code=503, detail="GEMINI_API_KEY not configured")
+    result = await run_research_agent(q.strip(), country.lower())
+    if not result:
+        raise HTTPException(status_code=502, detail="Gemini agent returned no result")
+    return {"query": q, "country": country, **result}
+
+
+class ChatRequest(BaseModel):
+    query: str
+    country: str = "us"
+    messages: list[dict]
+    product_context: dict = {}
+
+
+@app.post("/api/gemini/chat")
+async def gemini_chat(body: ChatRequest):
+    if not body.messages:
+        raise HTTPException(status_code=400, detail="messages cannot be empty")
+    if not os.getenv("GEMINI_API_KEY"):
+        raise HTTPException(status_code=503, detail="GEMINI_API_KEY not configured")
+    response = await chat_about_product(
+        body.query, body.country, body.messages, body.product_context
+    )
+    return {"response": response}
+
+
+@app.get("/api/gemini/compare")
+async def gemini_compare(q: str = Query(..., min_length=1), country: str = Query("us")):
+    if not q.strip():
+        raise HTTPException(status_code=400, detail="Query cannot be empty")
+    if not os.getenv("GEMINI_API_KEY"):
+        raise HTTPException(status_code=503, detail="GEMINI_API_KEY not configured")
+    result = await compare_products(q.strip(), country.lower())
+    if not result:
+        raise HTTPException(status_code=502, detail="Gemini compare returned no result")
+    return {"query": q, "country": country, **result}
+
 
 @app.get("/api/suggestions")
 async def get_suggestions(q: str = Query(..., min_length=1)):

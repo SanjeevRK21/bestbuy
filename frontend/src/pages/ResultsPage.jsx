@@ -7,6 +7,7 @@ import PriceCard from '../components/PriceCard'
 import FilterBar from '../components/FilterBar'
 import ShareButton from '../components/ShareButton'
 import PriceAlertModal from '../components/PriceAlertModal'
+import GeminiCompare from '../components/GeminiCompare'
 
 export default function ResultsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -24,6 +25,9 @@ export default function ResultsPage() {
   const [filteredPrices, setFilteredPrices] = useState(null)
   const [triggeredAlerts, setTriggeredAlerts] = useState([])
   const [alertItem, setAlertItem] = useState(null)
+  const [compareState, setCompareState] = useState('idle') // idle | loading | done | error
+  const [compareData, setCompareData] = useState(null)
+  const [compareError, setCompareError] = useState(null)
 
   useEffect(() => {
     if (!q) return
@@ -48,6 +52,22 @@ export default function ResultsPage() {
   }, [q, country, currency])
 
   const bestPrice = filteredPrices?.find((p) => p.price != null)
+
+  const runCompare = async () => {
+    setCompareState('loading')
+    setCompareData(null)
+    setCompareError(null)
+    try {
+      const r = await fetch(apiUrl(`/api/gemini/compare?q=${encodeURIComponent(q)}&country=${country}`))
+      if (!r.ok) throw new Error('Compare request failed')
+      const data = await r.json()
+      setCompareData(data)
+      setCompareState('done')
+    } catch (e) {
+      setCompareError(e.message)
+      setCompareState('error')
+    }
+  }
 
   const handleDetails = (item) => {
     const params = new URLSearchParams({
@@ -87,6 +107,14 @@ export default function ResultsPage() {
         <div className="flex items-center gap-2 flex-shrink-0">
           <ShareButton query={q} country={country} />
           <button
+            onClick={runCompare}
+            disabled={compareState === 'loading'}
+            className="text-xs px-3 py-1.5 rounded-lg font-semibold text-purple-300 disabled:opacity-50 transition-all"
+            style={{ border: '1px solid rgba(168,85,247,0.3)', background: 'rgba(168,85,247,0.08)' }}
+          >
+            {compareState === 'loading' ? '⟳ Comparing…' : '🔮 AI Compare'}
+          </button>
+          <button
             onClick={() => navigate('/')}
             className="text-xs px-3 py-1.5 rounded-lg border border-[#2d2d44] text-slate-500 hover:border-indigo-500/40 hover:text-indigo-400 hover:bg-indigo-500/10 transition-all"
           >
@@ -112,6 +140,16 @@ export default function ResultsPage() {
           🔔 Price alert triggered! <span className="font-bold">"{alert.query}"</span> — target: {alert.target_price}, now available at a lower price!
         </motion.div>
       ))}
+
+      {/* Gemini comparison panel */}
+      {(compareState === 'loading' || compareState === 'done' || compareState === 'error') && (
+        <GeminiCompare
+          data={compareData}
+          loading={compareState === 'loading'}
+          error={compareError}
+          onClose={() => { setCompareState('idle'); setCompareData(null) }}
+        />
+      )}
 
       {/* Filter bar */}
       {allPrices?.length > 0 && (

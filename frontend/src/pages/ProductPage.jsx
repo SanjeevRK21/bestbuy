@@ -8,6 +8,8 @@ import PriceHistory from '../components/PriceHistory'
 import RedditReviews from '../components/RedditReviews'
 import VerdictSummary from '../components/VerdictSummary'
 import PriceAlertModal from '../components/PriceAlertModal'
+import GeminiResearch from '../components/GeminiResearch'
+import GeminiChat from '../components/GeminiChat'
 
 const SOURCE_BADGE = {
   eBay: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
@@ -165,6 +167,8 @@ export default function ProductPage() {
         >
           <PriceHistory query={q} country={country} />
           <VerdictSummary verdict={verdict} loading={redditLoading} />
+          <GeminiResearch query={q} country={country} />
+          <GeminiChat query={q} country={country} item={item} verdict={verdict} />
           <RedditReviews data={reddit} loading={redditLoading} />
         </motion.div>
       </div>

@@ -4,7 +4,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def send_price_alert(to_email: str, query: str, target_price: float, current_price: float, source: str, link: str) -> bool:
+def send_price_alert(to_email: str, query: str, target_price: float, current_price: float, source: str, link: str, ai_reasoning: str = "") -> bool:
     api_key = os.getenv("RESEND_API_KEY", "").strip()
     from_email = os.getenv("RESEND_FROM_EMAIL", "alerts@bestshopping.app").strip()
 
@@ -33,6 +33,7 @@ def send_price_alert(to_email: str, query: str, target_price: float, current_pri
                 </p>
             </div>
             {"<a href='" + link + "' style='display: inline-block; background: #2563eb; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;'>View Deal →</a>" if link else ""}
+            {f'<div style="background: #f5f3ff; border: 1px solid #c4b5fd; border-radius: 12px; padding: 16px; margin: 16px 0;"><p style="margin: 0; color: #5b21b6; font-size: 14px;">🤖 <strong>AI Analysis:</strong> {ai_reasoning}</p></div>' if ai_reasoning else ""}
             <p style="color: #9ca3af; font-size: 12px; margin-top: 24px;">
                 You set this alert on Best Shopping. Prices may vary — always verify on the retailer's site.
             </p>
