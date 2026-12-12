@@ -44,6 +44,8 @@ export default function Layout({ children }) {
           {/* Nav links */}
           <nav className="flex items-center gap-1">
             {navLink('/', 'Home')}
+            {navLink('/about', 'About')}
+            {navLink('/demo', 'Demo')}
             <Link
               to="/wishlist"
               className={`relative text-sm font-medium px-3 py-1.5 rounded-lg transition-colors ${
